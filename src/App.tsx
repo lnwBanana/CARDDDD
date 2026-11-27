@@ -1,296 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import MythicalCutscene from "./MythicalCutscene";
 import GameLobby from "./GameLobby";
+import Battle from "./Battle";
 
-export type Rarity = "mythical" | "legendary" | "epic" | "rare" | "uncommon" | "common";
+import { CARD_DATABASE, cardStats, statRows } from "./cards";
+import type { Rarity, CardDefinition } from "./cards";
 
-export interface CardDefinition {
-  id: string;
-  name: string;
-  title: string;
-  image: string;
-  rarity: Rarity;
-  faction: string;
-  element: string;
-  atk: number;
-  def: number;
-  spd: number;
-  lore: string;
-  cutsceneQuote: string;
-  cutsceneBg: string;
-}
-
-export const CARD_DATABASE: CardDefinition[] = [
-  {
-    id: "e3_khonbandiaokan_j3k",
-    name: "E3_KhonBanDiaoKan-J3k",
-    title: "คนบ้านเดียวกัน",
-    image: "wiki image/การ์ดตัวละคร/E3_KhonBanDiaoKan-J3k.png",
-    rarity: "mythical",
-    faction: "เจ้ส",
-    element: "👤 ตัวละคร",
-    atk: 900,
-    def: 850,
-    spd: 800,
-    lore: "คนบ้านเดียวกัน",
-    cutsceneQuote: "",
-    cutsceneBg: ""
-  },
-  {
-    id: "e3_thumb_winner",
-    name: "E3_Thumb-Winner",
-    title: "นิ้วโป้ง",
-    image: "wiki image/การ์ดตัวละคร/E3_Thumb-Winner.png",
-    rarity: "mythical",
-    faction: "วินเนอร์",
-    element: "👤 ตัวละคร",
-    atk: 950,
-    def: 900,
-    spd: 850,
-    lore: "บ่มีไผหรอกสิไปล่าพยัก แล้วบ่หู่ว่าสิถูกมันขย่ำคืนเข้าใจบ่!!",
-    cutsceneQuote: "",
-    cutsceneBg: ""
-  },
-  {
-    id: "homelander",
-    name: "Homelander",
-    title: "โฮมลาวเดอร์",
-    image: "wiki image/การ์ดตัวละคร/Homelander.png",
-    rarity: "mythical",
-    faction: "โฮมลาวเดอร์",
-    element: "👤 ตัวละคร",
-    atk: 980,
-    def: 920,
-    spd: 870,
-    lore: "โฮมแลนด์หรอ ชื่อนั้นมันได้ตายไปแล้ว",
-    cutsceneQuote: "",
-    cutsceneBg: ""
-  },
-  {
-    id: "m_warid_emperor",
-    name: "The Former Emperor - Warid",
-    title: "อดีตจักรพรรดิ",
-    image: "wiki image/การ์ดตัวละคร/The Former Emperor - Warid.jpeg",
-    rarity: "mythical",
-    faction: "วาริด",
-    element: "👤 ตัวละคร",
-    atk: 950, def: 850, spd: 800,
-    lore: "ยิ่งการ์ดในมือน้อยเท่าไหร่ (ต่ำสุด 3 ใบ) ดาเมจของตัวละครนี้และอีก 2 ใบที่เหลือจะเพิ่มขึ้นอย่างละ 1 ทุกเทิร์นสามารถสังหารการ์ดของตัวเองเพื่อเพิ่มพลัง 1 (stack ไม่ได้) ถ้าสังหารลูกน้องหรือเผ่าพันธุ์วิลทั่มระดับ Legendary ขึ้นไปจะได้ดาเมจ +2 และเกราะ +1 ใส่ในเด็คได้แค่ 1 ตัว",
-    cutsceneQuote: "มีเพียงผู้แข็งแกร่งเท่านั้นที่สมควรเดินอยู่ท่ามกลางจักรวรรดิของข้า",
-    cutsceneBg: "radial-gradient(ellipse at center, #3a0000 0%, #1a0000 35%, #050000 100%)",
-  },
-  {
-    id: "l_euro_emperor",
-    name: "The Reigning Emperor - Euro",
-    title: "จักรพรรดิองค์ใหม่",
-    image: "wiki image/การ์ดตัวละคร/The Reigning Emperor - Euro.png",
-    rarity: "mythical",
-    faction: "ยูโร",
-    element: "👤 ตัวละคร",
-    atk: 780, def: 900, spd: 720,
-    lore: "ยิ่งมีตัวละครในทีมมากเท่าไหร่ยิ่งเก่ง — 3 ตัวต่อ 1 Power, 6 ตัวต่อ 1 เกาะป้องกัน (ลบไม่ได้)",
-    cutsceneQuote: "จักรวรรดิของข้า จะถูกจดจำในฐานะบ้าน… ไม่ใช่สนามประหาร",
-    cutsceneBg: "radial-gradient(ellipse at center, #1a2000 0%, #0a1500 40%, #020500 100%)",
-  },
-  {
-        id: "E3_Neo-Warid",
-            name: "E3_Neo-Warid",
-                title: "",
-                    image: "wiki image/การ์ดตัวละคร/E3_Neo-Warid.png",
-                        rarity: "legendary",
-                            faction: "วาริด",
-                                element: "👤 ตัวละคร",
-                                    atk: 780, def: 680, spd: 700,
-                                        lore: "ไวตอนเก็บฝ้าย",
-                                            cutsceneQuote: "",
-                                                cutsceneBg: "",
-                                                  },
-  {
-    id: "l_warid_hacker",
-    name: "The Godlike Hacker - Warid",
-    title: "สุดยอดแฮกเกอร์",
-    image: "wiki image/การ์ดตัวละคร/The Godlike Hacker - Warid.jpeg",
-    rarity: "legendary",
-    faction: "วาริด",
-    element: "👤 ตัวละคร",
-    atk: 880, def: 700, spd: 820,
-    lore: "เมื่อมีการ์ดแฮกเกอร์ในสนาม จะได้รับ SPD +20 เท่านั้น หากมีการ์ดแฮกเกอร์อย่างน้อย 1 ใบ จะสามารถเลือกใช้ดีบัฟได้ 1 อย่างต่อเทิร์น",
-    cutsceneQuote: "ไอแก่มึงโดนกูสูบเงินหมดบัญชีแน่",
-    cutsceneBg: "radial-gradient(ellipse at center, #001a3a 0%, #000a1a 40%, #000205 100%)",
-  },
-    {
-      id: "oishilover_poom",
-       name: "OishiLover-Poom",
-      title: "คนรักโออิชิ",
-      image: "wiki image/การ์ดตัวละคร/OishiLover-Poom.png",
-      rarity: "legendary",
-      faction: "ภูมิ",
-      element: "👤 ตัวละคร",
-      atk: 800, def: 750, spd: 720,
-      lore: "โออิชิดีที่สุด",
-       cutsceneQuote: "",
-       cutsceneBg: "",
-     },
-   {
-    id: "oishilover_captain",
-     name: "OishiLover-Captain",
-     title: "คนรักโออิชิ",
-     image: "wiki image/การ์ดตัวละคร/OishiLover-Captain.png",
-     rarity: "legendary",
-     faction: "กัปตัน",
-     element: "👤 ตัวละคร",
-     atk: 800, def: 750, spd: 720,
-     lore: "โออิชิดีที่สุด",
-     cutsceneQuote: "",
-    cutsceneBg: "",
-   },
-  {
-    id: "l_reu",
-    name: "เรอะ",
-    title: "The Negation",
-    image: "wiki image/การ์ดตอบโต้แล้วทิ้ง/เรอะ.png",
-    rarity: "legendary",
-    faction: "ยูโร",
-    element: "🛡 ตอบโต้",
-    atk: 200, def: 350, spd: 500,
-    lore: "เมื่อศัตรูใช้การ์ดที่มีผลมากกว่า 3 บรรทัด — สุ่มลบ 1 effect ออกจากการ์ดนั้นทันที",
-    cutsceneQuote: "เราะ??",
-    cutsceneBg: "radial-gradient(ellipse at center, #2a1500 0%, #1a0a00 40%, #050100 100%)",
-  },
-  {
-    id: "e_tun",
-    name: "ไอ้ตันขับรถ",
-    title: "The Delivery",
-    image: "wiki image/การ์ดใช้แล้วทิ้งแบบ hybrid/ไอ้ตันขับรถ.png",
-    rarity: "epic",
-    faction: "กัปตัน",
-    element: "⚡ Hybrid",
-    atk: 250, def: 300, spd: 400,
-    lore: "ใช้แล้วต้องรอ 1 เทิร์น — หลังจากนั้นกัปตันจะขับรถมาส่งการ์ดให้ โดยหยิบจากเด็ค 3 ใบ",
-    cutsceneQuote: "บ้านมึงอยู่ไกลมันเลยมาช้า",
-    cutsceneBg: "radial-gradient(ellipse at center, #2a1a00 0%, #1a0d00 40%, #050200 100%)",
-  },
-  {
-    id: "Hacker-Euro.",
-    name: "Hacker-Euro",
-    title: "",
-    image: "wiki image/การ์ดตัวละคร/Hacker-Euro.png",
-    rarity: "epic",
-    faction: "ยูโร",
-    element: "👤 ตัวละคร",
-    atk: 780,
-    def: 680,
-    spd: 700,
-    lore: "เงินแกไม่รอดแน่!",
-    cutsceneQuote: "",
-    cutsceneBg: ""
-  },
-  {
-    id: "r_pek",
-    name: "Pek",
-    title: "เป็ก",
-    image: "wiki image/การ์ดตัวละคร/Pek.png",
-    rarity: "rare",
-    faction: "เป็ก",
-    element: "👤 ตัวละคร",
-    atk: 500, def: 420, spd: 460,
-    lore: "มันก็เป็นคนธรรมดานี่แหละ",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-  },
-{
-    id: "e3_chicken_euro",
-    name: "E3_Chicken-Euro",
-    title: "ไก่อบ",
-    image: "wiki image/การ์ดตัวละคร/E3_Chicken-Euro.png",
-    rarity: "legendary",
-    faction: "ยูโร",
-    element: "👤 ตัวละคร",
-    atk: 780, def: 680, spd: 700,
-    lore: "กระต้ากๆ",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-   },
-
-  {
-    id: "r_hacker_pek",
-    name: "Hacker - Pek",
-    title: "แฮกเกอร์เป็ก",
-    image: "wiki image/การ์ดตัวละคร/Hacker - pek.png",
-    rarity: "rare",
-    faction: "เป็ก",
-    element: "👤 ตัวละคร",
-    atk: 580, def: 380, spd: 560,
-    lore: "เป็กในร่างแฮกเกอร์ — ใช้ทักษะดิจิทัลโจมตีจุดอ่อนศัตรู",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-  },
-  {
-    id: "r_hacker_card",
-    name: "Hacker - Card",
-    title: "แฮกเกอร์การ์ด",
-    image: "wiki image/การ์ดตัวละคร/Hacker - card.png",
-    rarity: "rare",
-    faction: "การ์ด",
-    element: "👤 ตัวละคร",
-    atk: 550, def: 400, spd: 600,
-    lore: "แฮกเกอร์ที่สามารถจัดการระบบการ์ดได้ — รวดเร็วและคาดเดาไม่ได้",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-  },
-  {
-    id: "r_yan",
-    name: "ญาณทิพย์",
-    title: "The Third Eye",
-    image: "wiki image/การ์ดใช้แล้วทิ้ง/ญาณทิพย์.png",
-    rarity: "rare",
-    faction: "ยูโร",
-    element: "🗑 ใช้แล้วทิ้ง",
-    atk: 150, def: 80, spd: 350,
-    lore: "ใช้แล้วทิ้ง — ในครั้งที่ 3 จะสามารถดูดการ์ดถัดไปของฝั่งตรงข้ามที่ยังไม่ได้เอาออกจากเด็ค",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-  },
-  {
-    id: "u_ignore",
-    name: "Ignore",
-    title: "เมิน",
-    image: "wiki image/การ์ดใช้แล้วทิ้ง/ignore.png",
-    rarity: "uncommon",
-    faction: "เฌอแตม",
-    element: "🛡 ตอบโต้",
-    atk: 60, def: 420, spd: 200,
-    lore: "ไม่สนใจศัตรู 1 เทิร์น — ถ้าฝ่ายตรงข้ามตี จะทิ้งการ์ดในมือฝ่ายตรงข้ามแบบสุ่ม 1 ใบ",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-  },
-  {
-      id: "jek_milk",
-      name: "JEK_Milk",
-     title: "นม",
-    image: "wiki image/การ์ดใช้แล้วทิ้ง/JEK_Milk.png",
-    rarity: "uncommon",
-     faction: "JEK",
-     element: "🗑️ ไช้แล้วทิ้ง",
-     atk: 0, def: 100, spd: 100,
-     lore: "",
-     cutsceneQuote: "",
-     cutsceneBg: "",
-    },
-  {
-    id: "u_song",
-    name: "ส่องเบิ่ง",
-    title: "The Scout",
-    image: "wiki image/การ์ดใช้แล้วทิ้ง/ส่องเบิ่ง.png",
-    rarity: "uncommon",
-    faction: "ยูโร",
-    element: "🗑 ใช้แล้วทิ้ง",
-    atk: 100, def: 50, spd: 320,
-    lore: "เมื่อใช้งานจะสามารถดูการ์ดของศัตรูในมือได้ทั้งหมด 1 เทิร์น",
-    cutsceneQuote: "",
-    cutsceneBg: "",
-  },
-];
+// re-export เพื่อให้ไฟล์อื่นที่ import จาก "./App" ยังใช้ได้
+export { CARD_DATABASE };
+export type { Rarity, CardDefinition };
 
 export const RARITY_CONFIG: Record<Rarity, {
   weight: number; label: string; stars: number;
@@ -638,7 +356,7 @@ export function Card({ card, showBack = false, size = "medium", onClick, isNew, 
               </div>
               {size !== "small" && (
                 <div style={{ display: "flex", gap: 6 }}>
-                  {([["⚔", card.atk], ["🛡", card.def], ["💨", card.spd]] as [string, number][]).map(([ic, val]) => (
+                  {cardStats(card).map(([ic, val]) => (
                     <div key={ic} style={{ textAlign: "center" }}>
                       <div style={{ fontSize: dims.font - 3, color: "#444" }}>{ic}</div>
                       <div style={{ fontSize: dims.font - 2, color: "#888", fontWeight: 600 }}>{val}</div>
@@ -997,7 +715,6 @@ function CollectionModal({ card, onClose }: { card: OwnedCard; onClose: () => vo
   };
   const onUp = () => { setDragging(false); dragStart.current = null; if (!moved.current) setRotate({ x: 0, y: 0 }); };
   const onLeave = () => { if (dragging) { setDragging(false); dragStart.current = null; } };
-  const statBarColor = (val: number) => val >= 800 ? cfg.color : val >= 600 ? "#aaa" : val >= 400 ? "#666" : "#333";
   const isTransitioning = mode === "transitioning-open" || mode === "transitioning-close";
 
   return (
@@ -1134,14 +851,14 @@ function CollectionModal({ card, onClose }: { card: OwnedCard; onClose: () => vo
               </div>
             </div>
             <div style={{ padding: "16px 24px", borderBottom: `0.5px solid ${cfg.border}22`, flexShrink: 0 }}>
-              {[{ label: "⚔ ATK", value: card.atk }, { label: "🛡 DEF", value: card.def }, { label: "💨 SPD", value: card.spd }].map(({ label, value }) => (
+              {statRows(card).map(({ label, text, pct, strong }) => (
                 <div key={label} style={{ marginBottom: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                     <span style={{ fontSize: 9, color: "#5a4a35", letterSpacing: 2, fontFamily: "Cinzel, serif" }}>{label}</span>
-                    <span style={{ fontSize: 10, color: statBarColor(value), fontWeight: 600 }}>{value}</span>
+                    <span style={{ fontSize: 10, color: strong ? cfg.color : "#888", fontWeight: 600 }}>{text}</span>
                   </div>
                   <div style={{ height: 4, background: "#1a1225", borderRadius: 2, overflow: "hidden" }}>
-                    <div style={{ height: "100%", width: `${(value / 1000) * 100}%`, background: `linear-gradient(90deg, ${cfg.color}88, ${cfg.color})`, borderRadius: 2, transition: "width 0.8s ease", boxShadow: `0 0 6px ${cfg.glow}` }} />
+                    <div style={{ height: "100%", width: `${pct}%`, background: `linear-gradient(90deg, ${cfg.color}88, ${cfg.color})`, borderRadius: 2, transition: "width 0.8s ease", boxShadow: `0 0 6px ${cfg.glow}` }} />
                   </div>
                 </div>
               ))}
@@ -1261,7 +978,7 @@ function CollectionCard({ card, cfg, onOpen }: {
 
 // ── MAIN APP ──────────────────────────────────────────────────
 export default function CardGachaApp() {
-  const [view, setView] = useState<"lobby" | "gacha">("lobby");
+  const [view, setView] = useState<"lobby" | "gacha" | "battle">("lobby");
   const [phase, setPhase] = useState<Phase>("idle");
   const [currentCard, setCurrentCard] = useState<CardDefinition | null>(null);
   const [multiCards, setMultiCards] = useState<CardDefinition[]>([]);
@@ -1397,6 +1114,10 @@ export default function CardGachaApp() {
   const colProgressPct = colTotalPossible > 0 ? Math.round((colTotalOwned / colTotalPossible) * 100) : 0;
   const colFilteredCards = colFilter === "all" ? sortedCollection : sortedCollection.filter(c => c.rarity === colFilter);
 
+  if (view === "battle") {
+    return <Battle onExit={() => setView("gacha")} />;
+  }
+
   if (view === "lobby") {
     return <GameLobby collectionState={collection} onGoToGacha={() => setView("gacha")} />;
   }
@@ -1451,6 +1172,9 @@ export default function CardGachaApp() {
         <div style={{ fontSize: 9, color: "#4a3a1a", letterSpacing: 3, marginTop: 4, textTransform: "uppercase" }}>Fates are written in cards</div>
         <button onClick={() => setView("lobby")} style={{ marginTop: 8, background: "transparent", border: "0.5px solid #2a1a06", color: "#4a3a1a", padding: "4px 14px", borderRadius: 4, fontFamily: "Cinzel, serif", fontSize: 8, letterSpacing: 2, cursor: "pointer" }}>
           ← Lobby
+        </button>
+        <button onClick={() => setView("battle")} style={{ marginTop: 8, marginLeft: 8, background: "rgba(255,184,0,0.08)", border: "0.5px solid #FFB800", color: "#FFE566", padding: "4px 14px", borderRadius: 4, fontFamily: "Cinzel, serif", fontSize: 8, letterSpacing: 2, cursor: "pointer" }}>
+          ⚔ Battle
         </button>
       </div>
 
